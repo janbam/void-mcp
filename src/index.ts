@@ -7,5 +7,6 @@ export {
 } from './definitions.js';
 export {
     createVoidServer,
-    type VoidServerOptions
+    type VoidServerOptions,
+    type VoidTrace
 } from './server.js';

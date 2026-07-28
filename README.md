@@ -30,7 +30,7 @@ Every input source must contain a top-level JSON array. Each item has this shape
 
 `description` is optional. `name`, `inputSchema`, and `result` are required. Tool names follow MCP's 1–128 character `A-Z`, `a-z`, `0-9`, `_`, `-`, and `.` convention. An empty result string is valid.
 
-The input schema is advertised unchanged through `tools/list`. Void deliberately does **not** validate custom tool calls against it. Arguments that violate the advertised schema still receive the configured result.
+The input schema is checked before the tool is registered and then advertised unchanged through `tools/list`. Void deliberately does **not** validate custom tool calls against it. Arguments that violate the advertised schema still receive the configured result.
 
 ## Run
 
@@ -75,6 +75,12 @@ void-mcp --mutable ./tools.json
 ```
 
 Creating or removing a tool emits `notifications/tools/list_changed` through the SDK. Management tools validate their own arguments because they mutate server state. They are reserved and cannot remove themselves.
+
+For protocol debugging, `--debug-log <file>` appends structured JSONL events without writing to MCP stdout. The trace includes schemas and tool names, but only argument keys and configured-result lengths—not custom call values or result text.
+
+```sh
+void-mcp --mutable --debug-log ~/tmp/void-mcp/claude-code.jsonl ./tools.json
+```
 
 Without `--mutable`, neither management tool is exposed.
 

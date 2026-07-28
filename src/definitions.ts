@@ -1,5 +1,8 @@
 import { readFile } from 'node:fs/promises';
 
+import { fromJsonSchema } from '@modelcontextprotocol/server';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/server/validators/ajv';
+
 /** A Void tool advertises an input contract and always returns one fixed string. */
 export interface VoidToolDefinition {
     name: string;
@@ -69,7 +72,20 @@ export function normalizeToolDefinition(value: unknown, label = 'tool definition
     const result = requireString(value.result, `${label}.result`);
     const inputSchema = requireInputSchema(value.inputSchema, `${label}.inputSchema`);
 
+    // Compile at the external boundary so malformed startup files fail before stdio begins.
+    assertValidInputSchema(inputSchema, `Tool ${JSON.stringify(name)} inputSchema`);
+
     return description === undefined ? { name, inputSchema, result } : { name, description, inputSchema, result };
+}
+
+/** Compiles one advertised input schema without retaining call-time validation. */
+export function assertValidInputSchema(schema: Record<string, unknown>, label: string): void {
+    try {
+        // Isolate candidates so an earlier schema with the same $id cannot satisfy AJV's cache lookup.
+        fromJsonSchema(schema, new AjvJsonSchemaValidator());
+    } catch (error) {
+        throw new Error(`${label} is not valid JSON Schema: ${errorMessage(error)}`, { cause: error });
+    }
 }
 
 /** Reads one UTF-8 definition file while preserving its path in diagnostics. */

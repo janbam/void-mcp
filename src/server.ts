@@ -6,6 +6,7 @@ import {
 } from '@modelcontextprotocol/server';
 
 import {
+    assertValidInputSchema,
     CREATE_TOOL_NAME,
     normalizeToolDefinition,
     REMOVE_TOOL_NAME,
@@ -16,7 +17,11 @@ import {
 /** Options controlling which capabilities a Void server exposes. */
 export interface VoidServerOptions {
     mutable?: boolean;
+    trace?: VoidTrace;
 }
+
+/** Receives structured debug events without coupling the server to a storage backend; failures are ignored. */
+export type VoidTrace = (event: string, details?: Readonly<Record<string, unknown>>) => void;
 
 /** Validated argument contract for live tool creation. */
 interface CreateToolArguments {
@@ -59,11 +64,17 @@ export function createVoidServer(
     definitions: readonly VoidToolDefinition[],
     options: VoidServerOptions = {}
 ): McpServer {
+    const trace = protectTrace(options.trace);
     const server = new McpServer(
         { name: 'void', version: '0.1.0' },
         { capabilities: { tools: {} } }
     );
-    const registry = new VoidToolRegistry(server);
+    const registry = new VoidToolRegistry(server, trace);
+
+    trace('server_instance_created', {
+        mutable: options.mutable ?? false,
+        initialToolNames: definitions.map(definition => definition.name)
+    });
 
     // Establish the complete startup tool set before a client can inspect the server.
     for (const definition of definitions) {
@@ -72,7 +83,7 @@ export function createVoidServer(
 
     // Keep mutation powers absent by default; the CLI flag changes the actual advertised surface.
     if (options.mutable) {
-        registerManagementTools(server, registry);
+        registerManagementTools(server, registry, trace);
     }
 
     return server;
@@ -83,10 +94,19 @@ class VoidToolRegistry {
     readonly #tools = new Map<string, RegisteredTool>();
 
     /** Binds the registry to the one MCP server whose live tool set it owns. */
-    constructor(private readonly server: McpServer) {}
+    constructor(
+        private readonly server: McpServer,
+        private readonly trace: VoidTrace
+    ) {}
 
     /** Registers one fixed-result tool and retains the handle needed for later removal. */
     add(definition: VoidToolDefinition): void {
+        this.trace('tool_registration_started', {
+            name: definition.name,
+            inputSchema: definition.inputSchema,
+            resultLength: definition.result.length
+        });
+
         if (RESERVED_TOOL_NAMES.has(definition.name)) {
             throw new Error(`Tool name ${JSON.stringify(definition.name)} is reserved by Void`);
         }
@@ -94,35 +114,40 @@ class VoidToolRegistry {
             throw new Error(`Tool ${JSON.stringify(definition.name)} already exists`);
         }
 
-        // Advertise the caller's schema while deliberately accepting every runtime argument unchanged.
-        const inputSchema = createUncheckedSchema(definition.inputSchema);
+        // Reject schemas that would poison the aggregate tools/list response, but keep calls unchecked.
+        const inputSchema = createUncheckedSchema(definition.inputSchema, definition.name);
         const config =
             definition.description === undefined
                 ? { inputSchema }
                 : { description: definition.description, inputSchema };
-        const handle = this.server.registerTool(
-            definition.name,
-            config,
-            async () => ({ content: [{ type: 'text', text: definition.result }] })
-        );
+        const handle = this.server.registerTool(definition.name, config, async arguments_ => {
+            this.trace('custom_tool_called', {
+                name: definition.name,
+                argumentKeys: isRecord(arguments_) ? Object.keys(arguments_) : []
+            });
+            return { content: [{ type: 'text', text: definition.result }] };
+        });
         this.#tools.set(definition.name, handle);
+        this.trace('tool_registered', { name: definition.name, toolNames: [...this.#tools.keys()] });
     }
 
     /** Removes an ordinary Void tool; management tools are outside this registry and cannot remove themselves. */
     remove(name: string): void {
+        this.trace('tool_removal_started', { name });
         const handle = this.#tools.get(name);
         if (!handle) {
             throw new Error(`Tool ${JSON.stringify(name)} does not exist or cannot be removed`);
         }
 
-        // Let the SDK mutate its registry so it also emits the required list-changed notification.
+        // Let the SDK mutate its registry so it also triggers the required list-changed notification.
         handle.remove();
         this.#tools.delete(name);
+        this.trace('tool_removed', { name, toolNames: [...this.#tools.keys()] });
     }
 }
 
 /** Adds the opt-in mutation surface around one ordinary-tool registry. */
-function registerManagementTools(server: McpServer, registry: VoidToolRegistry): void {
+function registerManagementTools(server: McpServer, registry: VoidToolRegistry, trace: VoidTrace): void {
     server.registerTool(
         CREATE_TOOL_NAME,
         {
@@ -130,10 +155,17 @@ function registerManagementTools(server: McpServer, registry: VoidToolRegistry):
             inputSchema: fromJsonSchema<CreateToolArguments>(CREATE_TOOL_SCHEMA)
         },
         async arguments_ => {
-            // Reuse startup normalization so live tools obey exactly the same durable contract.
-            const definition = normalizeToolDefinition(arguments_, `${CREATE_TOOL_NAME} arguments`);
-            registry.add(definition);
-            return { content: [{ type: 'text', text: `Created tool ${JSON.stringify(definition.name)}.` }] };
+            trace('management_create_called', { name: arguments_.name });
+            try {
+                // Reuse startup normalization so live tools obey exactly the same durable contract.
+                const definition = normalizeToolDefinition(arguments_, `${CREATE_TOOL_NAME} arguments`);
+                registry.add(definition);
+                trace('management_create_succeeded', { name: definition.name });
+                return { content: [{ type: 'text', text: `Registered tool ${JSON.stringify(definition.name)} in Void.` }] };
+            } catch (error) {
+                trace('management_create_failed', { name: arguments_.name, error: errorMessage(error) });
+                throw error;
+            }
         }
     );
 
@@ -144,14 +176,24 @@ function registerManagementTools(server: McpServer, registry: VoidToolRegistry):
             inputSchema: fromJsonSchema<RemoveToolArguments>(REMOVE_TOOL_SCHEMA)
         },
         async ({ name }) => {
-            registry.remove(name);
-            return { content: [{ type: 'text', text: `Removed tool ${JSON.stringify(name)}.` }] };
+            trace('management_remove_called', { name });
+            try {
+                registry.remove(name);
+                trace('management_remove_succeeded', { name });
+                return { content: [{ type: 'text', text: `Removed tool ${JSON.stringify(name)} from Void.` }] };
+            } catch (error) {
+                trace('management_remove_failed', { name, error: errorMessage(error) });
+                throw error;
+            }
         }
     );
 }
 
 /** Creates a Standard Schema that advertises JSON Schema but intentionally performs no call-time validation. */
-function createUncheckedSchema(schema: Record<string, unknown>): StandardSchemaWithJSON<unknown> {
+function createUncheckedSchema(schema: Record<string, unknown>, toolName: string): StandardSchemaWithJSON<unknown> {
+    // Recheck programmatic definitions that did not pass through the external normalization boundary.
+    assertValidInputSchema(schema, `Tool ${JSON.stringify(toolName)} inputSchema`);
+
     return {
         '~standard': {
             version: 1,
@@ -161,6 +203,30 @@ function createUncheckedSchema(schema: Record<string, unknown>): StandardSchemaW
                 output: () => schema
             },
             validate: value => ({ value })
+        }
+    };
+}
+
+/** Identifies object-shaped custom arguments for privacy-conscious trace summaries. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Converts an unknown thrown value into one stable management result and trace diagnostic. */
+function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+/** Keeps optional diagnostics observational so they can never alter registry truth. */
+function protectTrace(trace: VoidTrace | undefined): VoidTrace {
+    if (!trace) {
+        return () => undefined;
+    }
+    return (event, details) => {
+        try {
+            trace(event, details);
+        } catch {
+            // Debug reporting must never change the MCP result or registry state it observes.
         }
     };
 }
