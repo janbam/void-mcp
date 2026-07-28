@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import type { McpServer } from '@modelcontextprotocol/server';
+
+import { CREATE_TOOL_NAME, REMOVE_TOOL_NAME, type VoidToolDefinition } from '../src/definitions.js';
+import { createVoidServer } from '../src/server.js';
+
+/** Both endpoints owned by one in-memory integration fixture. */
+interface ConnectedServer {
+    client: Client;
+    server: McpServer;
+}
+
+/** Connects an in-memory v2 client to one Void instance for behavioral tests. */
+async function connectVoid(definitions: readonly VoidToolDefinition[], mutable = false): Promise<ConnectedServer> {
+    const server = createVoidServer(definitions, { mutable });
+    const client = new Client({ name: 'void-test', version: '1.0.0' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    return { client, server };
+}
+
+/** Closes both sides without letting one teardown hide a failure from the other. */
+async function closeVoid({ client, server }: ConnectedServer): Promise<void> {
+    await client.close();
+    await server.close();
+}
+
+test('advertises the supplied schema but does not validate custom tool calls against it', async t => {
+    const inputSchema = {
+        type: 'object' as const,
+        properties: { answer: { type: 'string', description: 'A string that Void will cheerfully ignore.' } },
+        required: ['answer'],
+        additionalProperties: false
+    };
+    const connected = await connectVoid([{ name: 'ignore_me', description: 'Does nothing.', inputSchema, result: 'still nothing' }]);
+    t.after(() => closeVoid(connected));
+
+    // Prove the model sees the restrictive contract before violating it at call time.
+    const listed = await connected.client.listTools();
+    assert.deepEqual(listed.tools[0]?.inputSchema, inputSchema);
+    assert.equal(listed.tools[0]?.description, 'Does nothing.');
+
+    const result = await connected.client.callTool({
+        name: 'ignore_me',
+        arguments: { answer: 42, forbidden: true }
+    });
+    assert.deepEqual(result.content, [{ type: 'text', text: 'still nothing' }]);
+    assert.equal(result.isError, undefined);
+});
+
+test('returns an intentionally empty configured result verbatim', async t => {
+    const connected = await connectVoid([{ name: 'empty', inputSchema: { type: 'object' }, result: '' }]);
+    t.after(() => closeVoid(connected));
+
+    const result = await connected.client.callTool({ name: 'empty', arguments: { anything: 'goes' } });
+    assert.deepEqual(result.content, [{ type: 'text', text: '' }]);
+});
+
+test('does not expose mutation tools unless mutable mode is enabled', async t => {
+    const connected = await connectVoid([]);
+    t.after(() => closeVoid(connected));
+
+    const listed = await connected.client.listTools();
+    assert.deepEqual(listed.tools, []);
+});
+
+test('creates and removes live tools and emits list-changed notifications for both mutations', async t => {
+    const connected = await connectVoid(
+        [{ name: 'startup', inputSchema: { type: 'object' }, result: 'started here' }],
+        true
+    );
+    t.after(() => closeVoid(connected));
+    let notifications = 0;
+    connected.client.setNotificationHandler('notifications/tools/list_changed', async () => {
+        notifications += 1;
+    });
+
+    // Create through the public management tool, then round-trip to flush its notification.
+    const created = await connected.client.callTool({
+        name: CREATE_TOOL_NAME,
+        arguments: {
+            name: 'ephemeral',
+            description: 'Exists briefly.',
+            inputSchema: {
+                type: 'object',
+                properties: { required_string: { type: 'string' } },
+                required: ['required_string']
+            },
+            result: 'poof'
+        }
+    });
+    assert.equal(created.isError, undefined);
+    let listed = await connected.client.listTools();
+    assert.equal(notifications, 1);
+    assert.deepEqual(
+        listed.tools.map(tool => tool.name),
+        ['startup', CREATE_TOOL_NAME, REMOVE_TOOL_NAME, 'ephemeral']
+    );
+
+    // The new tool inherits Void's unchecked-call promise despite its restrictive advertised schema.
+    const called = await connected.client.callTool({ name: 'ephemeral', arguments: {} });
+    assert.deepEqual(called.content, [{ type: 'text', text: 'poof' }]);
+
+    // Startup tools and ad-hoc tools share one removal boundary and notification policy.
+    await connected.client.callTool({ name: REMOVE_TOOL_NAME, arguments: { name: 'startup' } });
+    await connected.client.callTool({ name: REMOVE_TOOL_NAME, arguments: { name: 'ephemeral' } });
+    listed = await connected.client.listTools();
+    assert.equal(notifications, 3);
+    assert.deepEqual(
+        listed.tools.map(tool => tool.name),
+        [CREATE_TOOL_NAME, REMOVE_TOOL_NAME]
+    );
+});
+
+test('management tools cannot remove themselves', async t => {
+    const connected = await connectVoid([], true);
+    t.after(() => closeVoid(connected));
+
+    const result = await connected.client.callTool({ name: REMOVE_TOOL_NAME, arguments: { name: CREATE_TOOL_NAME } });
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result.content), /does not exist or cannot be removed/);
+
+    const listed = await connected.client.listTools();
+    assert.deepEqual(
+        listed.tools.map(tool => tool.name),
+        [CREATE_TOOL_NAME, REMOVE_TOOL_NAME]
+    );
+});

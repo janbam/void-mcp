@@ -1,0 +1,35 @@
+{
+  "name": "void-mcp",
+  "version": "0.1.0",
+  "description": "The ultimately universal do-nothing MCP server",
+  "type": "module",
+  "bin": {
+    "void-mcp": "dist/src/cli.js"
+  },
+  "exports": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "pnpm run build && node --test dist/test/*.test.js",
+    "check": "pnpm test",
+    "prepack": "pnpm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.12.4",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.0.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.0.0",
+    "@types/node": "24.0.0",
+    "typescript": "5.8.3"
+  }
+}
