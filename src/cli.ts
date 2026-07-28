@@ -14,10 +14,11 @@ interface CliOptions {
 }
 
 /** Human-facing CLI contract used by both help and startup diagnostics. */
-const USAGE = `Usage: void-mcp [--mutable] [--debug-log <file>] <definitions-or-file> [...more-sources]
+const USAGE = `Usage: void-mcp [--mutable] [--debug-log <file>] [definitions-or-file ...]
 
 Each source is either an inline JSON array of tool definitions or a path to a
 JSON file whose top level is such an array. Sources are concatenated in order.
+At least one source is required unless --mutable is present.
 
 Options:
   --mutable           Expose void_create_tool and void_remove_tool
@@ -58,7 +59,8 @@ function parseCliArguments(arguments_: readonly string[]): CliOptions | { help: 
         sources.push(argument);
     }
 
-    if (sources.length === 0) {
+    // A mutable server can bootstrap itself through its management tools; an immutable one cannot.
+    if (!mutable && sources.length === 0) {
         throw new Error('At least one inline definition array or JSON file is required');
     }
     return debugLog === undefined ? { mutable, sources } : { mutable, debugLog, sources };
