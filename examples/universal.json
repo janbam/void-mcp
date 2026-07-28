@@ -1,7 +1,7 @@
 [
   {
     "name": "Universal",
-    "description": "Universal WIP helper tool for working through processes iteratively by writing them out. Use it in a loop: call the tool, then — in both thinking and visible response text, before the next call — react to what you just wrote. Work in three layers, each doing different work: your thinking blocks (raw), your tool input (artifact) and your response text (the audit of that artifact). This loop enables in-the-flow Recursive Self-Improvement!",
+    "description": "Universal WIP helper tool for working through processes iteratively by writing them out. Use it in a loop: call the tool, then — in both thinking and visible response text, before the next call — react to what you just wrote. Work in three layers, each doing different work: your thinking blocks (raw), your tool input (artifact) and your response text (the audit of that artifact). This loop enables recursive in-context self-correction while the work is still unfolding.",
     "inputSchema": {
       "type": "object",
       "properties": {

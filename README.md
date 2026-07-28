@@ -1,10 +1,10 @@
 # Void
 
-Void is the ultimately universal do-nothing MCP server. It turns an MCP tool call into a shaped space for thought: the description establishes a practice, the input schema invites an agent to articulate particular things, and the configured result can cue the next move.
+Void is the ultimately universal no-op MCP server. It turns an MCP tool call into a shaped space for thought: the description establishes a practice, the input schema invites an agent to articulate particular things, and the configured result can cue the next move.
 
 Void itself does no work with the arguments and returns the configured string verbatim. That absence of execution is the point. A call can externalize an intermediate thought without acting on the problem domain; the agent can inspect what it wrote, state what it now notices, change its approach, and call again. First takes stay cheap, while iteration becomes explicit and inspectable.
 
-Here, recursive self-improvement means self-correction within the current task. Void does not retrain or modify the model; it gives the model a disciplined loop in which each artifact can improve the next one.
+Recursive in-context self-correction emerges when each articulated pass critiques and improves the next within the current task.
 
 It uses the MCP TypeScript SDK v2 and serves stdio only.
 
