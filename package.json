@@ -1,7 +1,7 @@
 {
   "name": "void-mcp",
   "version": "0.1.0",
-  "description": "The ultimately universal do-nothing MCP server",
+  "description": "The ultimately universal no-op MCP server",
   "type": "module",
   "bin": {
     "void-mcp": "dist/src/cli.js"
