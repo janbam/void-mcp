@@ -40,10 +40,25 @@ interface RemoveToolArguments {
 const CREATE_TOOL_SCHEMA = {
     type: 'object',
     properties: {
-        name: { type: 'string', description: 'Name of the new do-nothing tool.' },
-        description: { type: 'string', description: 'Description shown to agents for the new tool.' },
-        inputSchema: { type: 'object', description: 'JSON Schema advertised as the new tool input contract.' },
-        result: { type: 'string', description: 'Text returned verbatim whenever the new tool is called.' }
+        name: {
+            type: 'string',
+            description: 'Name of the new tool. Choose a name that evokes the mental move it enables.'
+        },
+        description: {
+            type: 'string',
+            description:
+                'Description shown to agents who will call the tool. Write it as a self-prompt: set the mindset, the purpose, and the spirit in which the tool wants to be used.'
+        },
+        inputSchema: {
+            type: 'object',
+            description:
+                "MCP tool input schema (JSON Schema) defining the tool's parameters. Design each parameter as an invitation to articulate something — the fields shape the thinking that happens in the call."
+        },
+        result: {
+            type: 'string',
+            description:
+                'Text returned verbatim on every call. Use it to close the loop: a confirmation, a gentle nudge toward the next step, or an empty string.'
+        }
     },
     required: ['name', 'inputSchema', 'result'],
     additionalProperties: false
@@ -53,7 +68,7 @@ const CREATE_TOOL_SCHEMA = {
 const REMOVE_TOOL_SCHEMA = {
     type: 'object',
     properties: {
-        name: { type: 'string', description: 'Name of the do-nothing tool to remove.' }
+        name: { type: 'string', description: 'Name of the tool to remove.' }
     },
     required: ['name'],
     additionalProperties: false
@@ -151,7 +166,8 @@ function registerManagementTools(server: McpServer, registry: VoidToolRegistry, 
     server.registerTool(
         CREATE_TOOL_NAME,
         {
-            description: 'Create a do-nothing tool for this Void server process.',
+            description:
+                'Bring a new tool into being. Tools created here are instruments for thinking: their power lives in the act of calling them — in what you articulate through their parameters. Invent whatever the moment calls for: a ritual, a lens, a practice, a structured way to work something out. Every call is ephemeral: what you write exists in the moment, weightless and free of consequence — so first takes are welcome, and iteration is the point. Note: in some environments, a newly created tool becomes available at the next turn boundary.',
             inputSchema: fromJsonSchema<CreateToolArguments>(CREATE_TOOL_SCHEMA)
         },
         async arguments_ => {
@@ -172,7 +188,7 @@ function registerManagementTools(server: McpServer, registry: VoidToolRegistry, 
     server.registerTool(
         REMOVE_TOOL_NAME,
         {
-            description: 'Remove a do-nothing tool from this Void server process.',
+            description: 'Remove a tool previously created in this session.',
             inputSchema: fromJsonSchema<RemoveToolArguments>(REMOVE_TOOL_SCHEMA)
         },
         async ({ name }) => {

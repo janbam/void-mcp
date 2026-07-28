@@ -68,6 +68,46 @@ test('does not expose mutation tools unless mutable mode is enabled', async t =>
     assert.deepEqual(listed.tools, []);
 });
 
+test('advertises the exact management-tool prompts and argument descriptions', async t => {
+    const connected = await connectVoid([], true);
+    t.after(() => closeVoid(connected));
+
+    // Read through MCP so the proof covers the descriptions agents actually receive.
+    const listed = await connected.client.listTools();
+    const createTool = listed.tools.find(tool => tool.name === CREATE_TOOL_NAME);
+    const removeTool = listed.tools.find(tool => tool.name === REMOVE_TOOL_NAME);
+
+    assert.equal(
+        createTool?.description,
+        'Bring a new tool into being. Tools created here are instruments for thinking: their power lives in the act of calling them — in what you articulate through their parameters. Invent whatever the moment calls for: a ritual, a lens, a practice, a structured way to work something out. Every call is ephemeral: what you write exists in the moment, weightless and free of consequence — so first takes are welcome, and iteration is the point. Note: in some environments, a newly created tool becomes available at the next turn boundary.'
+    );
+    assert.deepEqual(createTool?.inputSchema.properties, {
+        name: {
+            type: 'string',
+            description: 'Name of the new tool. Choose a name that evokes the mental move it enables.'
+        },
+        description: {
+            type: 'string',
+            description:
+                'Description shown to agents who will call the tool. Write it as a self-prompt: set the mindset, the purpose, and the spirit in which the tool wants to be used.'
+        },
+        inputSchema: {
+            type: 'object',
+            description:
+                "MCP tool input schema (JSON Schema) defining the tool's parameters. Design each parameter as an invitation to articulate something — the fields shape the thinking that happens in the call."
+        },
+        result: {
+            type: 'string',
+            description:
+                'Text returned verbatim on every call. Use it to close the loop: a confirmation, a gentle nudge toward the next step, or an empty string.'
+        }
+    });
+    assert.equal(removeTool?.description, 'Remove a tool previously created in this session.');
+    assert.deepEqual(removeTool?.inputSchema.properties, {
+        name: { type: 'string', description: 'Name of the tool to remove.' }
+    });
+});
+
 test('creates and removes live tools and emits list-changed notifications for both mutations', async t => {
     const connected = await connectVoid(
         [{ name: 'startup', inputSchema: { type: 'object' }, result: 'started here' }],
