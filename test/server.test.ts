@@ -134,7 +134,12 @@ test('creates and removes live tools and emits list-changed notifications for bo
         }
     });
     assert.equal(created.isError, undefined);
-    assert.deepEqual(created.content, [{ type: 'text', text: 'Registered tool "ephemeral" in Void.' }]);
+    assert.deepEqual(created.content, [
+        {
+            type: 'text',
+            text: 'Registered tool "ephemeral" in Void. If unavailable now, check again after the next user turn.'
+        }
+    ]);
     let listed = await connected.client.listTools();
     assert.equal(notifications, 1);
     assert.deepEqual(

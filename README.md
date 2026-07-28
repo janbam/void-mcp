@@ -1,10 +1,8 @@
 # Void
 
-Void is the ultimately universal no-op MCP server. It turns an MCP tool call into a shaped space for thought: the description establishes a practice, the input schema invites an agent to articulate particular things, and the configured result can cue the next move.
+Void is a universal no-op MCP server that turns tool calls into freely shaped spaces for thought. Descriptions and input schemas guide what an agent articulates, while configured results can cue recursive in-context self-correction.
 
-Void itself does no work with the arguments and returns the configured string verbatim. That absence of execution is the point. A call can externalize an intermediate thought without acting on the problem domain; the agent can inspect what it wrote, state what it now notices, change its approach, and call again. First takes stay cheap, while iteration becomes explicit and inspectable.
-
-Recursive in-context self-correction emerges when each articulated pass critiques and improves the next within the current task.
+Technically, you supply one or more MCP tool definitions as inline JSON or JSON files when launching Void. Each definition freely sets the tool's description and object-rooted input schema, along with its name and fixed result. Void advertises the description and schema unchanged, performs no work with the arguments, and returns the result verbatim. In mutable mode, an agent can create and remove the same kind of tool during the session through `void_create_tool` and `void_remove_tool`.
 
 It uses the MCP TypeScript SDK v2 and serves stdio only.
 
@@ -16,8 +14,6 @@ It uses the MCP TypeScript SDK v2 and serves stdio only.
 2. Write the artifact into the tool call.
 3. React to that artifact in thinking and visible response text: say what became apparent and what changes because of it.
 4. Call `Universal` again with the improved understanding, continuing until the work settles.
-
-In one live numerical-programming task, successive calls became a requirements dissection, a decision ledger, a code-draft critique, and an adversarial test sweep. The loop first stripped out an unnecessary fallback, then caught a real `0 × ∞ = NaN` bug that the initial draft had missed. The tool did not solve the mathematics; it made the agent's evolving reasoning concrete enough to challenge itself.
 
 [`examples/anything.json`](examples/anything.json) is the opposite extreme: an unrestricted object-shaped scratch space with no prescribed feedback. Use it when even naming the form would constrain the thought too early.
 
