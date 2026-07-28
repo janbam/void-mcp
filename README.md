@@ -42,6 +42,27 @@ void-mcp ./base-tools.json ./project-tools.json '[{"name":"nope","inputSchema":{
 
 Stdout belongs exclusively to MCP JSON-RPC. Startup errors and diagnostics go to stderr.
 
+### Claude Code
+
+After running `pnpm build`, add a project-scoped `.mcp.json` and replace `/absolute/path/to/void-mcp` with this repository's absolute path:
+
+```json
+{
+  "mcpServers": {
+    "void": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/absolute/path/to/void-mcp/dist/src/cli.js",
+        "/absolute/path/to/void-mcp/examples/void.json"
+      ]
+    }
+  }
+}
+```
+
+Claude Code asks for approval before using a project-scoped MCP server. Open `/mcp` to inspect the connection and exposed `Void` tool.
+
 ## Live tools
 
 Add `--mutable` to expose two management tools:
