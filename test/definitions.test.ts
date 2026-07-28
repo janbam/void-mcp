@@ -55,6 +55,25 @@ test('requires object-rooted input schemas and rejects unknown definition proper
     await assert.rejects(loadToolDefinitions([misspelled]), /unknown property "descrption"/);
 });
 
+test('rejects malformed JSON Schema keywords during definition loading', async () => {
+    const malformed = JSON.stringify([
+        { name: 'poison', inputSchema: { type: 'object', properties: ['not', 'a', 'map'] }, result: 'nope' }
+    ]);
+
+    await assert.rejects(loadToolDefinitions([malformed]), /inputSchema is not valid JSON Schema.*properties/);
+});
+
+test('validates schemas independently when definitions reuse a JSON Schema $id', async () => {
+    const sharedId = 'https://void.invalid/shared-schema';
+    const definitions = JSON.stringify([
+        { name: 'valid', inputSchema: { $id: sharedId, type: 'object', properties: {} }, result: 'yes' },
+        { name: 'poison', inputSchema: { $id: sharedId, type: 'object', properties: [] }, result: 'nope' }
+    ]);
+
+    // The second candidate must compile itself instead of borrowing AJV's first cached validator.
+    await assert.rejects(loadToolDefinitions([definitions]), /Tool "poison" inputSchema.*properties/);
+});
+
 test('rejects management tool names before the server starts', async () => {
     const reserved = JSON.stringify([
         { name: 'void_create_tool', inputSchema: EMPTY_INPUT_SCHEMA, result: 'collision' }

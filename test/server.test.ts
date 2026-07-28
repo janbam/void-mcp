@@ -94,6 +94,7 @@ test('creates and removes live tools and emits list-changed notifications for bo
         }
     });
     assert.equal(created.isError, undefined);
+    assert.deepEqual(created.content, [{ type: 'text', text: 'Registered tool "ephemeral" in Void.' }]);
     let listed = await connected.client.listTools();
     assert.equal(notifications, 1);
     assert.deepEqual(
@@ -114,6 +115,44 @@ test('creates and removes live tools and emits list-changed notifications for bo
         listed.tools.map(tool => tool.name),
         [CREATE_TOOL_NAME, REMOVE_TOOL_NAME]
     );
+});
+
+test('rejects malformed live schemas before they can poison tools/list', async t => {
+    const connected = await connectVoid([], true);
+    t.after(() => closeVoid(connected));
+    let notifications = 0;
+    connected.client.setNotificationHandler('notifications/tools/list_changed', async () => {
+        notifications += 1;
+    });
+
+    // A failed registration must leave both the SDK registry and its advertised catalog untouched.
+    const rejected = await connected.client.callTool({
+        name: CREATE_TOOL_NAME,
+        arguments: {
+            name: 'poison',
+            inputSchema: { type: 'object', properties: ['not', 'a', 'map'] },
+            result: 'should never register'
+        }
+    });
+    assert.equal(rejected.isError, true);
+    assert.match(JSON.stringify(rejected.content), /inputSchema is not valid JSON Schema.*properties/);
+
+    const listed = await connected.client.listTools();
+    assert.equal(notifications, 0);
+    assert.deepEqual(
+        listed.tools.map(tool => tool.name),
+        [CREATE_TOOL_NAME, REMOVE_TOOL_NAME]
+    );
+
+    // The same connection remains mutable after the rejected candidate.
+    const accepted = await connected.client.callTool({
+        name: CREATE_TOOL_NAME,
+        arguments: { name: 'healthy', inputSchema: { type: 'object' }, result: 'still alive' }
+    });
+    assert.equal(accepted.isError, undefined);
+    assert.deepEqual((await connected.client.callTool({ name: 'healthy', arguments: {} })).content, [
+        { type: 'text', text: 'still alive' }
+    ]);
 });
 
 test('management tools cannot remove themselves', async t => {
