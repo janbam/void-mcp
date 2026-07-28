@@ -38,6 +38,29 @@ test('rejects malformed startup schemas before waiting for MCP input', { timeout
     assert.match(stderr, /inputSchema is not valid JSON Schema.*properties/);
 });
 
+test('requires a definition source when mutable mode is absent', { timeout: 2000 }, async t => {
+    const child = spawn(process.execPath, [resolve('dist/src/cli.js')], {
+        stdio: ['ignore', 'pipe', 'pipe']
+    });
+    t.after(() => {
+        if (child.exitCode === null) {
+            child.kill();
+        }
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => (stdout += chunk));
+    child.stderr.on('data', chunk => (stderr += chunk));
+
+    // Preserve the fail-fast gate for a server that has no way to acquire tools later.
+    const [exitCode] = await once(child, 'close');
+    assert.equal(exitCode, 1);
+    assert.equal(stdout, '');
+    assert.match(stderr, /At least one inline definition array or JSON file is required/);
+});
+
 test('serves tools combined from a JSON file and an inline array over real stdio', async t => {
     const directory = await mkdtemp(join(tmpdir(), 'void-stdio-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
@@ -71,7 +94,7 @@ test('serves tools combined from a JSON file and an inline array over real stdio
 test('exposes management tools over stdio only when the mutable CLI flag is present', async t => {
     const transport = new StdioClientTransport({
         command: process.execPath,
-        args: [resolve('dist/src/cli.js'), '--mutable', '[]'],
+        args: [resolve('dist/src/cli.js'), '--mutable'],
         stderr: 'pipe'
     });
     const client = new Client({ name: 'void-mutable-stdio-test', version: '1.0.0' });

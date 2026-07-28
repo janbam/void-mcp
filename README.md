@@ -34,7 +34,7 @@ The input schema is checked before the tool is registered and then advertised un
 
 ## Run
 
-Pass one or more inline arrays, JSON files, or a mixture. Void concatenates their definitions in argument order and rejects duplicate names before starting the protocol transport.
+Pass one or more inline arrays, JSON files, or a mixture. Void concatenates their definitions in argument order and rejects duplicate names before starting the protocol transport. At least one definition source is required unless `--mutable` is enabled.
 
 ```sh
 void-mcp ./base-tools.json ./project-tools.json '[{"name":"nope","inputSchema":{"type":"object"},"result":"Nope."}]'
@@ -71,8 +71,10 @@ Add `--mutable` to expose two management tools:
 - `void_remove_tool` removes a startup-defined or live-created do-nothing tool.
 
 ```sh
-void-mcp --mutable ./tools.json
+void-mcp --mutable
 ```
+
+Mutable mode can start without any definition sources because its management tools can populate the server after startup. You can still pass startup definitions when useful.
 
 Creating or removing a tool emits `notifications/tools/list_changed` through the SDK. Management tools validate their own arguments because they mutate server state. They are reserved and cannot remove themselves.
 
