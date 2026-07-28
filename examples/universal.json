@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Universal",
+    "description": "Universal WIP helper tool for working through processes iteratively by writing them out. Use it in a loop: call the tool, then — in both thinking and visible response text, before the next call — react to what you just wrote. Work in three layers, each doing different work: your thinking blocks (raw), your tool input (artifact) and your response text (the audit of that artifact). This loop enables in-the-flow Recursive Self-Improvement!",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "type": "string",
+          "description": "Any form that suits the situation best. Unlimited beyond Scratchpad, Notepad, Napkin, Longhand Glassboard, Loom, Threads, TreeOfThoughts, …. Use your creativity for coming up with novel forms in the moment."
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "Put the title before or after the text depending on whether you want the title to steer the text or the text you actually wrote to inform the final title as the last argument. Choose deliberately."
+        }
+      },
+      "required": [
+        "form",
+        "text",
+        "title"
+      ]
+    },
+    "result": "Noted. Now reflect in thinking and before your next iterative tool call, say in plain text: what you now notice, and what you're changing because of it. Then continue the loop until you settle into the optimum."
+  }
+]

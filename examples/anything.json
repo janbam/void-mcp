@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Anything",
+    "description": "Tool that accepts *any* input for maximum freedom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "result": ""
+  }
+]
