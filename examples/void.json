@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Void",
+    "description": "Ephemeral universal space that can take any form.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "form",
+        "text",
+        "title"
+      ]
+    },
+    "result": "OK."
+  }
+]
