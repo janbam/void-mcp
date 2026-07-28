@@ -177,7 +177,14 @@ function registerManagementTools(server: McpServer, registry: VoidToolRegistry, 
                 const definition = normalizeToolDefinition(arguments_, `${CREATE_TOOL_NAME} arguments`);
                 registry.add(definition);
                 trace('management_create_succeeded', { name: definition.name });
-                return { content: [{ type: 'text', text: `Registered tool ${JSON.stringify(definition.name)} in Void.` }] };
+                return {
+                    content: [
+                        {
+                            type: 'text',
+                            text: `Registered tool ${JSON.stringify(definition.name)} in Void. If unavailable now, check again after the next user turn.`
+                        }
+                    ]
+                };
             } catch (error) {
                 trace('management_create_failed', { name: arguments_.name, error: errorMessage(error) });
                 throw error;
