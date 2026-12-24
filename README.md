@@ -12,7 +12,7 @@ It uses the MCP TypeScript SDK v2 and serves stdio only.
 
 1. Choose a form that suits the current move: a napkin, decision ledger, glassboard, test sweep, or something invented in the moment.
 2. Write the artifact into the tool call.
-3. React to that artifact in thinking and visible response text: say what became apparent and what changes because of it.
+3. Review that artifact in visible response text: say what works and what the next version changes. Private reasoning stays out of the tool call.
 4. Call `Universal` again with the improved understanding, continuing until the work settles.
 
 [`examples/anything.json`](examples/anything.json) is the opposite extreme: an unrestricted object-shaped scratch space with no prescribed feedback. Use it when even naming the form would constrain the thought too early.

@@ -52,7 +52,7 @@ const CREATE_TOOL_SCHEMA = {
         inputSchema: {
             type: 'object',
             description:
-                "MCP tool input schema (JSON Schema) defining the tool's parameters. Design each parameter as an invitation to articulate something — the fields shape the thinking that happens in the call."
+                "MCP tool input schema (JSON Schema) defining the tool's parameters. Design each parameter as an invitation to write a specific piece of work, never as a request for private reasoning."
         },
         result: {
             type: 'string',
@@ -167,7 +167,7 @@ function registerManagementTools(server: McpServer, registry: VoidToolRegistry, 
         CREATE_TOOL_NAME,
         {
             description:
-                'Bring a new tool into being. Tools created here are instruments for thinking: their power lives in the act of calling them — in what you articulate through their parameters. Invent whatever the moment calls for: a ritual, a lens, a practice, a structured way to work something out. Every call is ephemeral: what you write exists in the moment, weightless and free of consequence — so first takes are welcome, and iteration is the point. Note: in some environments, a newly created tool becomes available at the next turn boundary.',
+                'Bring a new tool into being. Tools created here are instruments for the work: their power lives in the act of calling them, in the pieces you write for their parameters. Your private reasoning stays private: never copy it into one. Invent whatever the moment calls for: a ritual, a lens, a practice, a structured way to work something out. Every call is ephemeral: what you write exists in the moment, weightless and free of consequence — so first takes are welcome, and iteration is the point. Note: in some environments, a newly created tool becomes available at the next turn boundary.',
             inputSchema: fromJsonSchema<CreateToolArguments>(CREATE_TOOL_SCHEMA)
         },
         async arguments_ => {

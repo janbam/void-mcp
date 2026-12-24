@@ -1,16 +1,17 @@
 [
   {
     "name": "Universal",
-    "description": "Universal WIP helper tool for working through processes iteratively by writing them out. Use it in a loop: call the tool, then — in both thinking and visible response text, before the next call — react to what you just wrote. Work in three layers, each doing different work: your thinking blocks (raw), your tool input (artifact) and your response text (the audit of that artifact). This loop enables recursive in-context self-correction while the work is still unfolding.",
+    "description": "Universal surface for working in drafts. Use it in a loop: write a draft, review it in your visible response text, then write the next one. The tool input is a work piece made for this surface and your response text is its review. Your private reasoning stays private: never copy it into a draft. The loop lets you correct the work while it is still unfolding.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "form": {
           "type": "string",
-          "description": "Any form that suits the situation best. Unlimited beyond Scratchpad, Notepad, Napkin, Longhand Glassboard, Loom, Threads, TreeOfThoughts, …. Use your creativity for coming up with novel forms in the moment."
+          "description": "Any form that suits the situation best. Unlimited beyond Scratchpad, Notepad, Napkin, Longhand Glassboard, Loom, Threads, TreeOfIdeas, …. Use your creativity for coming up with novel forms in the moment."
         },
         "text": {
-          "type": "string"
+          "type": "string",
+          "description": "The work piece itself."
         },
         "title": {
           "type": "string",
@@ -23,6 +24,6 @@
         "title"
       ]
     },
-    "result": "Noted. Now reflect in thinking and before your next iterative tool call, say in plain text: what you now notice, and what you're changing because of it. Then continue the loop until you settle into the optimum."
+    "result": "Noted. Before the next draft, review this one in plain text: what works, and what the next version changes. Continue until another pass would change nothing that matters."
   }
 ]
